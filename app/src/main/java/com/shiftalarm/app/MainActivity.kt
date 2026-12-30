@@ -71,7 +71,6 @@ import com.shiftalarm.app.core.AlarmWatchdogWorker
 import com.shiftalarm.app.core.CountdownNotificationManager
 import com.shiftalarm.app.core.ExactAlarmPermission
 import com.shiftalarm.app.core.L10n
-import com.shiftalarm.app.core.Monetization
 import com.shiftalarm.app.core.PermissionGateScreen
 import com.shiftalarm.app.core.PermissionNudgeEvent
 import com.shiftalarm.app.core.SyncEngine
@@ -121,14 +120,6 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         SyncEngine.schedulePeriodicSync(this)
-
-        // Initialize AdMob off the main thread (Google recommends this).
-        // Hidden behind the monetization switch while ads are disabled.
-        if (Monetization.ENABLED) {
-            Thread {
-                runCatching { com.google.android.gms.ads.MobileAds.initialize(this) }
-            }.start()
-        }
 
         // The old 24/7 standby foreground service is gone (user request:
         // no persistent notification). Its job is now done by a
@@ -420,11 +411,6 @@ fun AppRoot() {
             }
         ) { padding ->
             Column(Modifier.padding(padding)) {
-                // Top banner ad (hidden once the remove-ads purchase is made,
-                // and while monetization is globally disabled).
-                if (Monetization.ENABLED && !data.settings.adsRemoved) {
-                    AdBanner(adUnitId = data.settings.adUnitId)
-                }
                 // Tools sub-tab bar, hoisted ABOVE the pager: during a swipe
                 // you see ONE fixed bar with only the content sliding. The
                 // indicator follows the gesture (targetPage) so it feels
@@ -487,23 +473,6 @@ fun AppRoot() {
             }
         })
     }
-}
-
-/** Top banner ad. Uses Google's official TEST ad unit unless the user has
- *  saved their own AdMob unit id in Settings. */
-@Composable
-fun AdBanner(adUnitId: String) {
-    androidx.compose.ui.viewinterop.AndroidView(
-        factory = { ctx ->
-            com.google.android.gms.ads.AdView(ctx).apply {
-                setAdSize(com.google.android.gms.ads.AdSize.BANNER)
-                this.adUnitId =
-                    adUnitId.ifBlank { "ca-app-pub-3940256099942544/6300978111" }
-                loadAd(com.google.android.gms.ads.AdRequest.Builder().build())
-            }
-        },
-        modifier = Modifier.fillMaxWidth()
-    )
 }
 
 suspend fun scheduleTestAlarm(context: Context, store: Store) {

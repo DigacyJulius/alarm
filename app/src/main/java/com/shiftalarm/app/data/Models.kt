@@ -60,8 +60,6 @@ data class AppSettings(
     // "en" (default) or "zh"
     val language: String = "en",
     val tutorialDone: Boolean = false,
-    val adsRemoved: Boolean = false,
-    val adUnitId: String = "",
     // Device calendars (CalendarProvider ids) selected as the roster source.
     // Empty = not used. Only takes effect when no .ics file is imported.
     val deviceCalendarIds: Set<Long> = emptySet(),

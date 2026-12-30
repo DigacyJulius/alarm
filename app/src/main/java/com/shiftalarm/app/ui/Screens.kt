@@ -74,7 +74,6 @@ import com.shiftalarm.app.calendar.CalendarReader
 import com.shiftalarm.app.calendar.CalInfo
 import com.shiftalarm.app.core.Backup
 import com.shiftalarm.app.core.L10n
-import com.shiftalarm.app.core.Monetization
 import com.shiftalarm.app.core.RuleEngine
 import com.shiftalarm.app.core.t
 import com.shiftalarm.app.data.AppData
@@ -603,9 +602,6 @@ fun SettingsScreen(data: AppData, persistThenSync: ((AppData) -> AppData) -> Uni
         "backup" -> SettingsSubPage(t("Backup & restore", "備份與還原"), { page = "" }) {
             SettingsBackupBody(data, persistThenSync)
         }
-        "ads" -> SettingsSubPage(t("Ads & purchase", "廣告與購買"), { page = "" }) {
-            SettingsAdsBody(data, persistThenSync)
-        }
         else -> {
             LazyColumn(
                 Modifier.fillMaxSize().padding(16.dp),
@@ -681,16 +677,6 @@ fun SettingsScreen(data: AppData, persistThenSync: ((AppData) -> AppData) -> Uni
                         t("About", "關於"),
                         t("Version info", "版本資訊")
                     ) { page = "about" }
-                }
-                // Ads/purchase only appears while monetization is enabled.
-                if (Monetization.ENABLED) {
-                    item {
-                        SettingsCategory(
-                            Icons.Filled.ShoppingCart,
-                            t("Ads & purchase", "廣告與購買"),
-                            t("Remove ads", "移除廣告")
-                        ) { page = "ads" }
-                    }
                 }
             }
         }
@@ -1109,57 +1095,6 @@ private fun SettingsDeletedBody(data: AppData, persistThenSync: ((AppData) -> Ap
                     },
                     modifier = Modifier.fillMaxWidth()
                 ) { Text(t("Restore all deleted roster alarms", "還原全部已刪除嘅更期鬧鐘")) }
-            }
-        }
-    }
-}
-
-/** Ads / purchase page — only reachable while monetization is enabled. */
-@Composable
-private fun SettingsAdsBody(data: AppData, persistThenSync: ((AppData) -> AppData) -> Unit) {
-    val context = LocalContext.current
-    val s = data.settings
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)
-    ) {
-        if (s.adsRemoved) {
-            Text(t("✓ Ads removed — thank you!", "✓ 已移除廣告，多謝支持！"), fontSize = 14.sp)
-        } else {
-            var purchaseMsg by remember { mutableStateOf<String?>(null) }
-            var adUnit by remember(s.adUnitId) { mutableStateOf(s.adUnitId) }
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    t(
-                        "The ad banner only shows at the top — never full-page. A one-time purchase removes it forever.",
-                        "廣告條只會顯示喺頂部，唔會彈出全頁廣告。一次性購買即可永久移除廣告。"
-                    ),
-                    fontSize = 12.sp
-                )
-                Button(onClick = {
-                    val activity = context as? android.app.Activity
-                    if (activity == null) {
-                        purchaseMsg = t("Cannot start purchase", "無法啟動購買流程")
-                        return@Button
-                    }
-                    com.shiftalarm.app.core.AdsBilling.purchase(activity) { ok, msg ->
-                        purchaseMsg = msg
-                        if (ok) persistThenSync { d ->
-                            d.copy(settings = d.settings.copy(adsRemoved = true))
-                        }
-                    }
-                }) { Text(t("Remove ads (one-time purchase)", "移除廣告（一次性購買）")) }
-                purchaseMsg?.let { Text(it, fontSize = 12.sp) }
-                OutlinedTextField(
-                    value = adUnit,
-                    onValueChange = { adUnit = it },
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text(t("AdMob ad unit id (optional, blank = test ads)", "AdMob 廣告單元 ID（選填，留空＝測試廣告）")) }
-                )
-                OutlinedButton(onClick = {
-                    persistThenSync { d ->
-                        d.copy(settings = d.settings.copy(adUnitId = adUnit.trim()))
-                    }
-                }) { Text(t("Save ad unit id", "儲存廣告單元 ID")) }
             }
         }
     }
